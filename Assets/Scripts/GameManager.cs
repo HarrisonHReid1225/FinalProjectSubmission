@@ -5,10 +5,11 @@ using TMPro;
 
 public class GameManager : MonoBehaviour
 {
-    [Header("Timer Settings")]
-    public float timeRemaining = 600f;
-    public TextMeshProUGUI timerText;
-    private bool gameEnded = false;
+    [Header("Sanity Settings")]
+    public float maxSanity = 100f;
+    public float currentSanity;
+    public float sanityDepletionRate = 0.166f; // Depletes 100 points over 600 seconds (10 mins)
+    public Image sanityBarFill;
 
     [Header("Win Condition Requirements")]
     public Inventory playerInventory;
@@ -26,8 +27,13 @@ public class GameManager : MonoBehaviour
     public GameObject losePanel;
     public TextMeshProUGUI loseReasonText;
 
+    private bool gameEnded = false;
+
     void Start()
     {
+        currentSanity = maxSanity;
+        UpdateSanityUI();
+
         if (playerInventory == null)
         {
             playerInventory = GetComponent<Inventory>();
@@ -38,28 +44,29 @@ public class GameManager : MonoBehaviour
     {
         if (gameEnded) return;
 
-        if (timeRemaining > 0)
+        if (currentSanity > 0)
         {
-            timeRemaining -= Time.deltaTime;
-            UpdateTimerUI();
-        }
-        else
-        {
-            timeRemaining = 0;
-            UpdateTimerUI();
-            GameOver("Time ran out!");
-            return;
+            currentSanity -= sanityDepletionRate * Time.deltaTime;
+            UpdateSanityUI();
+
+            if (currentSanity <= 0)
+            {
+                currentSanity = 0;
+                UpdateSanityUI();
+                GameOver("You succumbed to the darkness and lost your sanity!");
+                return;
+            }
         }
 
         CheckBuildRequirements();
     }
 
-    void UpdateTimerUI()
+    void UpdateSanityUI()
     {
-        if (timerText == null) return;
-        int minutes = Mathf.FloorToInt(timeRemaining / 60);
-        int seconds = Mathf.FloorToInt(timeRemaining % 60);
-        timerText.text = string.Format("{0:00}:{1:00}", minutes, seconds);
+        if (sanityBarFill != null)
+        {
+            sanityBarFill.fillAmount = currentSanity / maxSanity;
+        }
     }
 
     void CheckBuildRequirements()
@@ -75,7 +82,7 @@ public class GameManager : MonoBehaviour
         {
             if (hasAllMaterials)
             {
-                objectiveText.text = "Goal: Ready to build!";
+                objectiveText.text = "Goal: Ready to build shelter!";
             }
             else
             {
@@ -128,5 +135,11 @@ public class GameManager : MonoBehaviour
     {
         Time.timeScale = 1f;
         SceneManager.LoadScene(SceneManager.GetActiveScene().name);
+    }
+
+    public void LoadTitleScreen()
+    {
+        Time.timeScale = 1f;
+        SceneManager.LoadScene("TitleScene");
     }
 }
